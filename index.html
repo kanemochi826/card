@@ -32,17 +32,17 @@ function officeHtml(k, narrow){ const o = OFFICES[k]; if(!o) return "";
   if(narrow) return `<div class="ob nar"><div class=on>${esc(o.name)}</div><div class=or>대표 ${esc(o.rep)}</div><div class=oa>${esc(o.addr)}</div><div class=oa>등록번호 ${esc(o.reg)}</div><div class=ot>${esc(o.tel)}</div></div>`;
   return `<div class="ob${narrow?' nar':''}"><div><div class=on>${esc(o.name)} <span>· 대표 ${esc(o.rep)}</span></div><div class=oa>${esc(o.addr)} · 등록번호 ${esc(o.reg)}</div></div><div class=ot>${esc(o.tel)}</div></div>`; }
 function parseParts(s){ const out=[]; for(const seg of String(s||"").split(/[\n,/;·]+/)){ const m=seg.match(/^\s*(\D.*?)\s*(\d[\d.,]*)\s*(평|㎡)?\s*$/);
-  if(m){ const n=parseFloat(m[2].replace(/,/g,"")); if(isNaN(n)) continue; out.push([m[1].trim(), trim1(n)+(m[3]||"평")]); } } return out.slice(0,12); }
+  if(m){ const n=parseFloat(m[2].replace(/,/g,"")); if(isNaN(n)) continue; out.push([m[1].trim(), Math.round(n).toLocaleString("en-US")+(m[3]||"평")]); } } return out.slice(0,12); }
 function fmtRow(k,x){ const s=String(x??"").trim(); if(["","None","null"].includes(s)) return "-";
   if(k==="입주" && ["즉시","즉시입주","즉시 입주"].includes(s)) return "즉시 입주";
-  if(k==="전기" && /^[\d.]+$/.test(s)) return s+"kW"; if(k==="층고" && /^[\d.]+$/.test(s)) return "약 "+s+"m";
+  if(k==="전기"){ if(/^[\d.]+$/.test(s)) return s+"kW"; return s.replace(/kw/gi,"kW"); } if(k==="층고" && /^[\d.]+$/.test(s)) return "약 "+s+"m";
   if(k==="호이스트" && !/^(있음|없음|-)/.test(s)) return "있음 · "+s;
   if(k==="준공"){ const m=s.match(/^(\d{4})(?:[-./년]|$)/); if(m) return m[1]+"년"; } return s; }
 function cardHtml(v, photos, sat, satLeft){
   const mae=money(v.price), rent=money(v.rent), dep=money(v.dep);
   const prices=(mae?[["매매",mae]]:[]).concat(rent?[["월세",`${dep||"협의"} / 월 ${rent}`]]:[]);
   const land=String(v.cat||"").includes("토지"), kind=land?"토지":(v.cat||"공장");
-  const num=x=>{const s=String(x??"").trim(); return ["","None","null"].includes(s)?"-":trim1(parseFloat(s))+"평";};
+  const num=x=>{const s=String(x??"").trim(); return ["","None","null"].includes(s)||isNaN(parseFloat(s))?"-":Math.round(parseFloat(s)).toLocaleString("en-US")+"평";};
   const rows=land?[["용도지역",v.zoneRaw],["지목",v.kind],["입주",v.moveIn]]:[["입주",v.moveIn],["전기",v.kwRaw],["층고",v.hRaw],["호이스트",v.hoist],["준공",v.built]];
   const feats=String(v.desc||"").split(/[\n/]|▶|•/).map(x=>x.trim()).filter(Boolean).slice(0,3);
   if(satLeft && sat){ photos=photos.slice(0,2); }
@@ -51,7 +51,7 @@ function cardHtml(v, photos, sat, satLeft){
   const lab={"매매":"매매가","월세":"보증금 / 월세"};
   const pr=prices.map(([k,p])=>`<div class=pr><small>${lab[k]||k}</small>${E(p)}</div>`).join("")||"<div class=pr>협의</div>";
   let kn=String(v.kwNote??"").trim(); if(["None","null"].includes(kn)) kn=""; kn=kn.replace(/^[() ]+|[() ]+$/g,"");
-  const rr=rows.map(([k,x])=>`<div class=r><span>${k}</span><b>${E(fmtRow(k,x))}${k==="전기"&&kn&&!land?`<small class=kn>(${esc(kn)})</small>`:""}</b></div>`).join("");
+  const rr=rows.map(([k,x])=>`<div class=r><span>${k}</span><b>${E(fmtRow(k,x))}${k==="전기"&&kn&&!land?`<small class=kn>(${esc(kn.replace(/kw/gi,"kW"))})</small>`:""}</b></div>`).join("");
   const ff=feats.map((f,i)=>`<li><i>${i+1}</i>${E(f)}</li>`).join("");
   const pts=land?"":parseParts(v.parts).map(([n,a],i)=>`<div class=pt><small>${CIRC[i]} ${E(n)}</small><b>${E(a)}</b></div>`).join("");
   const jib=String(v.jibun||"").replace(/\s*\(.*/,""), sp=jib.split(/\s+/).filter(Boolean), ri=sp[0]||"", jn=sp.slice(1).join(" ");
@@ -65,18 +65,18 @@ function cardHtml(v, photos, sat, satLeft){
   const topImg=ph?`<div class="box ph n${Math.min(photos.length+((ph.startsWith('<img class=sl'))?1:0),3)}">${ph}</div>`:(sat?`<div class="box satbox"><img src="${sat}"></div>`:"");
   return `<div id=card><style>
 *{box-sizing:border-box} #card{width:794px;height:1123px;background:#fff;padding:20px;overflow:hidden;font-family:'Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#111} #in{height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:12px} #in>*{flex-shrink:0}
-.box{border:1.5px solid #cfd4da;border-radius:16px;padding:14px 18px} .top{display:flex;align-items:center;gap:14px}
-.tag{background:#1f8a3b;color:#fff;font-weight:800;border-radius:8px;padding:14px 18px;font-size:22px;white-space:nowrap;letter-spacing:2px} .tt{flex:1;min-width:0;word-break:keep-all} .tt b{font-size:25px;line-height:1.25;display:block} .tt div{font-size:13px;color:#666}
+.box{border:2px solid #9aa1a9;border-radius:16px;padding:14px 18px} .top{display:flex;align-items:center;gap:14px}
+.tag{background:#1f8a3b;color:#fff;font-weight:800;border-radius:8px;padding:14px 18px;font-size:22px;white-space:nowrap;letter-spacing:2px} .tt{flex:1;min-width:0;word-break:keep-all} .tt b{font-size:21px;line-height:1.25;display:block} .tt div{font-size:13px;color:#666}
 .prs{display:flex;flex-direction:column;gap:6px} .pr{border:2.5px solid #3b6fe0;background:#fff;border-radius:14px;padding:6px 16px 6px;font-size:25px;font-weight:900;color:#2f62e0;text-align:right;white-space:nowrap;line-height:1.2} .pr small{display:block;font-size:12px;font-weight:600;color:#444}
 .ph{display:grid;grid-template-columns:1.65fr 1fr;grid-template-rows:1fr 1fr;gap:8px;flex:1 1 345px !important;min-height:120px;max-height:760px;flex-shrink:1 !important} .ph img{width:100%;height:100%;min-height:0;min-width:0;object-fit:cover;border-radius:8px} .ph img:first-child{grid-row:span 2} .ph img.sl{object-fit:contain;background:#1b1b1b} .ph.n2 img:last-child{grid-row:span 2} .ph.n1{display:block}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 30px} .grid>div{display:flex;flex-direction:column} .r{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;padding:14px 0;font-size:18px} .r span{border-left:4px solid #3b6fe0;padding-left:10px;color:#333;white-space:nowrap} .r b{text-align:right}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 30px} .grid>div{display:flex;flex-direction:column} .r{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;padding:14px 0;font-size:18px} .r span{border-left:4px solid #3b6fe0;padding-left:10px;color:#222;font-size:15px;font-weight:600;white-space:nowrap} .r b{text-align:right}
 .r b .kn{display:block;font-size:11px;font-weight:500;color:#666;line-height:1.1}
 .satbox{flex:0 1 400px !important;height:400px;min-height:120px;flex-shrink:1 !important;display:flex;align-items:center;justify-content:center;padding:10px} .satbox img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
 .bot{display:flex;gap:12px;align-items:stretch;height:360px;flex-shrink:0} .bl{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px} .bl .box{padding:12px 16px} .bl .feat{flex:1;align-items:stretch} .bl .feat ul{display:flex;flex-direction:column;justify-content:space-evenly} .bl li{font-size:18px;padding:8px 0} .bl .ob{margin-top:0;flex-shrink:0} .satr{width:37%;flex-shrink:0;padding:8px;display:flex;align-items:center;justify-content:center} .satr img{width:100%;height:100%;object-fit:contain}
 .ob.nar{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:3px;padding:12px 16px} .nar .on{font-size:17px} .nar .or{font-size:13px;color:#666} .nar .oa{font-size:12px;color:#666;margin-top:0} .nar .ot{font-size:24px;margin-top:2px}
 .feat{display:flex;align-items:flex-start;gap:22px} .fl{color:#2f62e0;font-size:15px;padding-top:9px;min-width:46px} .feat ul{flex:1;min-width:0}
-.pts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:0 0 10px} .pt{border:1.5px solid #cfd4da;border-radius:10px;padding:5px 10px;min-width:84px} .pt small{display:block;font-size:12px;color:#555} .pt b{font-size:15px}
-.ob{display:flex;justify-content:space-between;align-items:center;border:1.5px solid #cfd4da;border-radius:16px;padding:14px 22px} .on{font-size:20px;font-weight:800} .on span{font-size:14px;font-weight:500;color:#666} .oa{font-size:13px;color:#666;margin-top:6px} .ot{font-size:30px;font-weight:900;color:#2f62e0} .big{color:#2f62e0;font-size:30px;font-weight:900} ul{list-style:none;margin:0;padding:0} li{padding:8px 0;border-bottom:1px solid #eee;font-size:18px}
+.pts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:0 0 10px} .pt{border:1.5px solid #9aa1a9;border-radius:10px;padding:5px 10px;min-width:84px} .pt small{display:block;font-size:12px;color:#555} .pt b{font-size:15px}
+.ob{display:flex;justify-content:space-between;align-items:center;border:2px solid #9aa1a9;border-radius:16px;padding:11px 22px} .on{font-size:15px;font-weight:800} .on span{font-size:12px;font-weight:500;color:#666} .oa{font-size:12px;color:#666;margin-top:5px} .ot{font-size:22px;font-weight:900;color:#2f62e0} .big{color:#2f62e0;font-size:30px;font-weight:900} ul{list-style:none;margin:0;padding:0} li{padding:8px 0;border-bottom:1px solid #eee;font-size:18px}
 li i{display:inline-block;background:#2f62e0;color:#fff;border-radius:50%;width:22px;height:22px;text-align:center;font-style:normal;font-size:13px;margin-right:10px}
 </style><div id=in>
 <div class="box top"><div class=tag>${tag}</div><div class=tt><b>${E(T1)} ${E(kind)}</b><div>${E(T2)}${String(v.locNote||"").trim() && !["None","null"].includes(String(v.locNote).trim()) ? " · " + esc(String(v.locNote).trim()) : ""}</div></div><div class=prs>${pr}</div></div>
