@@ -12,7 +12,7 @@ body{font-family:'Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun
 <div id=stage></div>
 <script>
 // 시트 "매물장 만들기" 버튼이 ?v=<그 줄 값 JSON> 으로 엶. 사진: photos.json[사진 폴더 id] (공개한 사진 폴더만), 없으면 폰 앨범에서 고르기
-const Q = new URLSearchParams(location.search);
+const Q = new URLSearchParams(location.hash.length > 1 ? location.hash.slice(1) : location.search);   // #v=... 는 github 서버로 안 감(접속 기록에 안 남음)
 let V = {}; try { V = JSON.parse(Q.get("v") || "{}"); } catch(e) {}
 const NOPHOTO = Q.has("nophoto");
 let PICKED = [];
