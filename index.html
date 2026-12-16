@@ -38,14 +38,16 @@ function fmtRow(k,x){ const s=String(x??"").trim(); if(["","None","null"].includ
   if(k==="전기" && /^[\d.]+$/.test(s)) return s+"kW"; if(k==="층고" && /^[\d.]+$/.test(s)) return "약 "+s+"m";
   if(k==="호이스트" && !/^(있음|없음|-)/.test(s)) return "있음 · "+s;
   if(k==="준공"){ const m=s.match(/^(\d{4})(?:[-./년]|$)/); if(m) return m[1]+"년"; } return s; }
-function cardHtml(v, photos, sat){
+function cardHtml(v, photos, sat, satLeft){
   const mae=money(v.price), rent=money(v.rent), dep=money(v.dep);
   const prices=(mae?[["매매",mae]]:[]).concat(rent?[["월세",`${dep||"협의"} / 월 ${rent}`]]:[]);
   const land=String(v.cat||"").includes("토지"), kind=land?"토지":(v.cat||"공장");
   const num=x=>{const s=String(x??"").trim(); return ["","None","null"].includes(s)?"-":trim1(parseFloat(s))+"평";};
   const rows=land?[["용도지역",v.zoneRaw],["지목",v.kind],["입주",v.moveIn]]:[["입주",v.moveIn],["전기",v.kwRaw],["층고",v.hRaw],["호이스트",v.hoist],["준공",v.built]];
   const feats=String(v.desc||"").split(/[\n/]|▶|•/).map(x=>x.trim()).filter(Boolean).slice(0,3);
-  const ph=photos.slice(0,3).map(u=>`<img src="${u}">`).join("");
+  if(satLeft && sat){ photos=photos.slice(0,2); }
+  const ph=(satLeft&&sat?`<img class=sl src="${sat}">`:"")+photos.slice(0,3).map(u=>`<img src="${u}">`).join("");
+  if(satLeft && sat) sat=null;
   const lab={"매매":"매매가","월세":"보증금 / 월세"};
   const pr=prices.map(([k,p])=>`<div class=pr><small>${lab[k]||k}</small>${E(p)}</div>`).join("")||"<div class=pr>협의</div>";
   let kn=String(v.kwNote??"").trim(); if(["None","null"].includes(kn)) kn=""; kn=kn.replace(/^[() ]+|[() ]+$/g,"");
@@ -60,13 +62,13 @@ function cardHtml(v, photos, sat){
   const tag=mae&&!rent?"매매":(rent&&!mae?"임대":"매매·임대");
   const featHtml=ff?`<div class="box feat"><b class=fl>특징</b><ul>${ff}</ul></div>`:"";
   const bottom=(sat&&ph)?`<div class=bot><div class=bl>${featHtml}${officeHtml(v.office,true)}</div><div class="box satr"><img src="${sat}"></div></div>`:featHtml+officeHtml(v.office);
-  const topImg=ph?`<div class="box ph n${Math.min(photos.length,3)}">${ph}</div>`:(sat?`<div class="box satbox"><img src="${sat}"></div>`:"");
+  const topImg=ph?`<div class="box ph n${Math.min(photos.length+((ph.startsWith('<img class=sl'))?1:0),3)}">${ph}</div>`:(sat?`<div class="box satbox"><img src="${sat}"></div>`:"");
   return `<div id=card><style>
 *{box-sizing:border-box} #card{width:794px;height:1123px;background:#fff;padding:20px;overflow:hidden;font-family:'Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#111} #in{height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:12px} #in>*{flex-shrink:0}
 .box{border:1.5px solid #cfd4da;border-radius:16px;padding:14px 18px} .top{display:flex;align-items:center;gap:14px}
 .tag{background:#1f8a3b;color:#fff;font-weight:800;border-radius:8px;padding:14px 18px;font-size:22px;white-space:nowrap;letter-spacing:2px} .tt{flex:1;min-width:0;word-break:keep-all} .tt b{font-size:25px;line-height:1.25;display:block} .tt div{font-size:13px;color:#666}
 .prs{display:flex;flex-direction:column;gap:6px} .pr{border:2.5px solid #3b6fe0;background:#fff;border-radius:14px;padding:6px 16px 6px;font-size:25px;font-weight:900;color:#2f62e0;text-align:right;white-space:nowrap;line-height:1.2} .pr small{display:block;font-size:12px;font-weight:600;color:#444}
-.ph{display:grid;grid-template-columns:1.65fr 1fr;grid-template-rows:1fr 1fr;gap:8px;flex:1 1 345px !important;min-height:120px;max-height:760px;flex-shrink:1 !important} .ph img{width:100%;height:100%;min-height:0;min-width:0;object-fit:cover;border-radius:8px} .ph img:first-child{grid-row:span 2} .ph.n2 img:last-child{grid-row:span 2} .ph.n1{display:block}
+.ph{display:grid;grid-template-columns:1.65fr 1fr;grid-template-rows:1fr 1fr;gap:8px;flex:1 1 345px !important;min-height:120px;max-height:760px;flex-shrink:1 !important} .ph img{width:100%;height:100%;min-height:0;min-width:0;object-fit:cover;border-radius:8px} .ph img:first-child{grid-row:span 2} .ph img.sl{object-fit:contain;background:#1b1b1b} .ph.n2 img:last-child{grid-row:span 2} .ph.n1{display:block}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 30px} .grid>div{display:flex;flex-direction:column} .r{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;padding:14px 0;font-size:18px} .r span{border-left:4px solid #3b6fe0;padding-left:10px;color:#333;white-space:nowrap} .r b{text-align:right}
 .r b .kn{display:block;font-size:11px;font-weight:500;color:#666;line-height:1.1}
 .satbox{flex:0 1 400px !important;height:400px;min-height:120px;flex-shrink:1 !important;display:flex;align-items:center;justify-content:center;padding:10px} .satbox img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
@@ -96,20 +98,21 @@ async function fitSat(u, bw, bh){ const i = new Image(); i.src = u; await i.deco
 let BLOB = null;
 async function make(){
   const T = {t0: performance.now()}; const msg = document.getElementById("msg"); msg.textContent = "만드는 중...";
-  let photos = [], why = "";
+  let photos = [], why = "", EXT = true;
   if(PICKED.length){ photos = PICKED.slice(0,3); }
   else if(!NOPHOTO){
     const fo = (String(V.photo||"").match(/folders\/([\w-]+)/) || [])[1];
     let ids = [];
-    if(fo){ try { const m = await (await fetch("photos.json?" + Date.now())).json(); ids = m[fo] || []; } catch(e){} }
+    if(fo){ try { const m = await (await fetch("photos.json?" + Date.now())).json(); const en = m[fo] || []; ids = Array.isArray(en) ? en : (en.ids || []); EXT = Array.isArray(en) ? true : (en.ext !== false); } catch(e){} }
     if(!ids.length) why = fo ? "이 매물 사진 폴더가 아직 공개 안 됨 → '사진 고르기'로 폰 앨범에서 고를 수 있어요" : "시트에 사진 폴더 링크 없음 → '사진 고르기'로 폰 앨범에서 고를 수 있어요";
     try { photos = await Promise.all(ids.slice(0,3).map(photo)); } catch(e){ photos = []; why = "사진 못 받음(" + e.message + ")"; }
   }
   let sat = null;
   try { const fo2 = (String(V.photo||"").match(/folders\/([\w-]+)/) || [])[1]; if(fo2){ const sm = await (await fetch("sats.json?" + Date.now())).json(); if(sm[fo2]) sat = await photo(sm[fo2]); }
-    if(sat) sat = await fitSat(sat, photos.length ? 255 : 710, photos.length ? 335 : 380); } catch(e){ sat = null; }
+    if(sat) sat = await fitSat(sat, EXT ? (photos.length ? 255 : 710) : 440, EXT ? (photos.length ? 335 : 380) : 345); } catch(e){ sat = null; }
   T.photo = performance.now();
-  const st = document.getElementById("stage"); st.innerHTML = cardHtml(V, photos, sat);
+  const satLeft = !EXT && !!sat && !PICKED.length;
+  const st = document.getElementById("stage"); st.innerHTML = cardHtml(V, photos, sat, satLeft);
   await Promise.all([...st.querySelectorAll("img")].map(i => i.decode().catch(()=>{})));
   const inn = st.querySelector("#in"); let z = 1; while(inn.scrollHeight > inn.clientHeight + 1 && z > 0.55){ z -= 0.03; inn.style.zoom = z; }
   const xml = new XMLSerializer().serializeToString(st.querySelector("#card"));
