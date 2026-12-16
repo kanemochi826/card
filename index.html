@@ -1,0 +1,119 @@
+<!doctype html><html lang=ko><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>매물장 만들기</title>
+<style>
+body{font-family:'Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;margin:0;padding:12px;background:#f4f5f7}
+#bar button,#bar a{font-size:17px;padding:10px 14px;margin:4px 4px 4px 0;border-radius:8px;border:1px solid #3b6fe0;background:#fff;color:#2f62e0;text-decoration:none;display:inline-block}
+#msg{font-size:14px;color:#333;margin:6px 0} #out{width:100%;border:1px solid #ccc;background:#fff;display:block}
+#stage{position:fixed;left:-10000px;top:0}
+</style></head><body>
+<div id=bar><button id=go>매물장 만들기</button><label style="font-size:15px;margin-left:4px">사진 고르기 <input id=pick type=file accept="image/*" multiple style="width:180px"></label><button id=cp disabled>그림 복사</button><button id=sh disabled>저장·공유</button><a id=dl download="매물장.png" style="display:none">그림 저장</a></div>
+<div id=msg>만드는 중...</div><div style="font-size:13px;color:#666">폰: 그림을 꾹 눌러 "이미지 저장" 해도 됩니다</div>
+<img id=out alt="">
+<div id=stage></div>
+<script>
+// 시트 "매물장 만들기" 버튼이 ?v=<그 줄 값 JSON> 으로 엶. 사진: photos.json[사진 폴더 id] (공개한 사진 폴더만), 없으면 폰 앨범에서 고르기
+const Q = new URLSearchParams(location.search);
+let V = {}; try { V = JSON.parse(Q.get("v") || "{}"); } catch(e) {}
+const NOPHOTO = Q.has("nophoto");
+let PICKED = [];
+const OFFICES = {
+ apple:{name:"애플부동산공인중개사사무소",rep:"김태규",addr:"충북 진천군 덕산읍 덕금로 478",reg:"43750-2023-00013",tel:"010-8511-0065"},
+ jiin:{name:"지인공인중개사사무소",rep:"우선미",addr:"충청북도 음성군 맹동면 두성리 1387 1층",reg:"43770-2021-00012",tel:"010-5486-4973"},
+ dawon:{name:"다원부동산공인중개사사무소",rep:"김영숙",addr:"충북 진천군 덕산읍 덕금로 526 202호",reg:"43750-2022-00005",tel:"010-2949-1700"},
+ daewon:{name:"대원부동산공인중개사사무소",rep:"김필구",addr:"충북 진천군 덕산읍 산수산단로 94-1",reg:"43750-2024-00010",tel:"010-3437-6652"}};
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const E = s => esc((s === undefined || s === null || s === "") ? "-" : s);
+const CIRC = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫";
+const trim1 = n => n.toFixed(1).replace(/\.?0+$/, "");
+function money(x){ x = parseFloat(String(x ?? "").replace(/,/g,"")); if(!(x>0)) return ""; if(x>1e7) x/=10000;
+  const t=Math.round(x), e=Math.floor(t/10000), m=t%10000;
+  return e&&m ? `${e}억 ${m.toLocaleString()}만원` : (e ? `${e}억원` : `${m.toLocaleString()}만원`); }
+function officeHtml(k){ const o = OFFICES[k]; if(!o) return "";
+  return `<div class=ob><div><div class=on>${esc(o.name)} <span>· 대표 ${esc(o.rep)}</span></div><div class=oa>${esc(o.addr)} · 등록번호 ${esc(o.reg)}</div></div><div class=ot>${esc(o.tel)}</div></div>`; }
+function parseParts(s){ const out=[]; for(const seg of String(s||"").split(/[\n,/;·]+/)){ const m=seg.match(/^\s*(\D.*?)\s*(\d[\d.,]*)\s*(평|㎡)?\s*$/);
+  if(m){ const n=parseFloat(m[2].replace(/,/g,"")); if(isNaN(n)) continue; out.push([m[1].trim(), trim1(n)+(m[3]||"평")]); } } return out.slice(0,12); }
+function fmtRow(k,x){ const s=String(x??"").trim(); if(["","None","null"].includes(s)) return "-";
+  if(k==="입주" && ["즉시","즉시입주","즉시 입주"].includes(s)) return "즉시 입주";
+  if(k==="전기" && /^[\d.]+$/.test(s)) return s+"kW"; if(k==="층고" && /^[\d.]+$/.test(s)) return "약 "+s+"m";
+  if(k==="호이스트" && !/^(있음|없음|-)/.test(s)) return "있음 · "+s;
+  if(k==="준공"){ const m=s.match(/^(\d{4})(?:[-./년]|$)/); if(m) return m[1]+"년"; } return s; }
+function cardHtml(v, photos){
+  const mae=money(v.price), rent=money(v.rent), dep=money(v.dep);
+  const prices=(mae?[["매매",mae]]:[]).concat(rent?[["월세",`${dep||"협의"} / 월 ${rent}`]]:[]);
+  const land=String(v.cat||"").includes("토지"), kind=land?"토지":(v.cat||"공장");
+  const num=x=>{const s=String(x??"").trim(); return ["","None","null"].includes(s)?"-":trim1(parseFloat(s))+"평";};
+  const rows=land?[["용도지역",v.zoneRaw],["지목",v.kind],["입주",v.moveIn]]:[["입주",v.moveIn],["전기",v.kwRaw],["층고",v.hRaw],["호이스트",v.hoist],["준공",v.built]];
+  const feats=String(v.desc||"").split(/[\n/]|▶|•/).map(x=>x.trim()).filter(Boolean).slice(0,3);
+  const ph=photos.slice(0,3).map(u=>`<img src="${u}">`).join("");
+  const lab={"매매":"매매가","월세":"보증금 / 월세"};
+  const pr=prices.map(([k,p])=>`<div class=pr><small>${lab[k]||k}</small>${E(p)}</div>`).join("")||"<div class=pr>협의</div>";
+  const rr=rows.map(([k,x])=>`<div class=r><span>${k}</span><b>${E(fmtRow(k,x))}</b></div>`).join("");
+  const ff=feats.map((f,i)=>`<li><i>${i+1}</i>${E(f)}</li>`).join("");
+  const pts=land?"":parseParts(v.parts).map(([n,a],i)=>`<div class=pt><small>${CIRC[i]} ${E(n)}</small><b>${E(a)}</b></div>`).join("");
+  const jib=String(v.jibun||"").replace(/\s*\(.*/,""), sp=jib.split(/\s+/).filter(Boolean), ri=sp[0]||"", jn=sp.slice(1).join(" ");
+  const full=`${ri} ${jn}`.trim(), sgg=String(v.sgg||"").trim(), emd=v.emd||"";
+  const CB=["청주시","충주시","제천시","보은군","옥천군","영동군","증평군","진천군","괴산군","음성군","단양군"];
+  const pub=!["private","priv"].includes(String(v.addrMode||"open").toLowerCase()), prov=CB.includes(sgg)?"충청북도 ":"";
+  const [T1,T2,T3]=pub?[`${emd} ${ri}`.trim(),`${sgg} ${emd} ${ri}`.trim(),`${sgg} ${emd} ${full}`.trim()]:[sgg,prov+sgg,prov+sgg];
+  const tag=mae&&!rent?"매매":(rent&&!mae?"임대":"매매·임대");
+  return `<div id=card><style>
+*{box-sizing:border-box} #card{width:794px;height:1123px;background:#fff;padding:20px;overflow:hidden;font-family:'Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#111} #in{height:100%;display:flex;flex-direction:column;gap:12px} #in>*{flex-shrink:0}
+.box{border:1.5px solid #cfd4da;border-radius:16px;padding:14px 18px} .top{display:flex;align-items:center;gap:14px}
+.tag{background:#1f8a3b;color:#fff;font-weight:800;border-radius:8px;padding:14px 18px;font-size:22px;white-space:nowrap;letter-spacing:2px} .tt{flex:1;min-width:0;word-break:keep-all} .tt b{font-size:25px;line-height:1.25;display:block} .tt div{font-size:13px;color:#666}
+.prs{display:flex;flex-direction:column;gap:6px} .pr{border:2.5px solid #3b6fe0;background:#fff;border-radius:14px;padding:6px 16px 6px;font-size:25px;font-weight:900;color:#2f62e0;text-align:right;white-space:nowrap;line-height:1.2} .pr small{display:block;font-size:12px;font-weight:600;color:#444}
+.ph{display:grid;grid-template-columns:1.65fr 1fr;grid-template-rows:1fr 1fr;gap:8px;flex:1 1 0 !important;min-height:120px;max-height:420px;flex-shrink:1 !important} .ph img{width:100%;height:100%;min-height:0;min-width:0;object-fit:cover;border-radius:8px} .ph img:first-child{grid-row:span 2} .ph.n2 img:last-child{grid-row:span 2} .ph.n1{display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 30px} .grid>div{display:flex;flex-direction:column} .r{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;padding:14px 0;font-size:18px} .r span{border-left:4px solid #3b6fe0;padding-left:10px;color:#333;white-space:nowrap} .r b{text-align:right}
+.pts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:0 0 10px} .pt{border:1.5px solid #cfd4da;border-radius:10px;padding:5px 10px;min-width:84px} .pt small{display:block;font-size:12px;color:#555} .pt b{font-size:15px}
+.ob{margin-top:auto;display:flex;justify-content:space-between;align-items:center;border:1.5px solid #cfd4da;border-radius:16px;padding:14px 22px} .on{font-size:20px;font-weight:800} .on span{font-size:14px;font-weight:500;color:#666} .oa{font-size:13px;color:#666;margin-top:6px} .ot{font-size:30px;font-weight:900;color:#2f62e0} .big{color:#2f62e0;font-size:30px;font-weight:900} ul{list-style:none;margin:0;padding:0} li{padding:8px 0;border-bottom:1px solid #eee;font-size:18px}
+li i{display:inline-block;background:#2f62e0;color:#fff;border-radius:50%;width:22px;height:22px;text-align:center;font-style:normal;font-size:13px;margin-right:10px}
+</style><div id=in>
+<div class="box top"><div class=tag>${tag}</div><div class=tt><b>${E(T1)} ${E(kind)}</b><div>${E(T2)}${String(v.locNote||"").trim() && !["None","null"].includes(String(v.locNote).trim()) ? " · " + esc(String(v.locNote).trim()) : ""}</div></div><div class=prs>${pr}</div></div>
+${ph?`<div class="box ph n${Math.min(photos.length,3)}">${ph}</div>`:""}
+<div class=box><div class=grid><div>
+<div class=r><span>소재지</span><b>${E(T3)}</b></div>
+${land?"":`<div class=r style="display:block"><div style="display:flex;justify-content:space-between;align-items:center"><span>건물면적</span><b class=big>총 ${num(v.bldg)}</b></div>${pts?`<div class=pts>${pts}</div>`:""}</div>`}
+${land||!(v.bw_m&&v.bh_m)?"":`<div class=r><span>건물 크기</span><b>약 ${E(v.bw_m)}m × ${E(v.bh_m)}m</b></div>`}
+<div class=r><span>토지면적</span><b ${land?"class=big":""}>${num(v.land)}</b></div></div><div>${rr}</div></div></div>
+${ff?`<div class=box><b style="color:#2f62e0">특징</b><ul>${ff}</ul></div>`:""}
+${officeHtml(v.office)}
+</div></div>`;
+}
+const toDataURL = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+async function photo(id){ const r = await fetch(`https://lh3.googleusercontent.com/d/${id}=w1200`, {credentials:"omit"}); if(!r.ok) throw new Error("사진 " + r.status); return toDataURL(await r.blob()); }
+let BLOB = null;
+async function make(){
+  const T = {t0: performance.now()}; const msg = document.getElementById("msg"); msg.textContent = "만드는 중...";
+  let photos = [], why = "";
+  if(PICKED.length){ photos = PICKED.slice(0,3); }
+  else if(!NOPHOTO){
+    const fo = (String(V.photo||"").match(/folders\/([\w-]+)/) || [])[1];
+    let ids = [];
+    if(fo){ try { const m = await (await fetch("photos.json?" + Date.now())).json(); ids = m[fo] || []; } catch(e){} }
+    if(!ids.length) why = fo ? "이 매물 사진 폴더가 아직 공개 안 됨 → '사진 고르기'로 폰 앨범에서 고를 수 있어요" : "시트에 사진 폴더 링크 없음 → '사진 고르기'로 폰 앨범에서 고를 수 있어요";
+    try { photos = await Promise.all(ids.slice(0,3).map(photo)); } catch(e){ photos = []; why = "사진 못 받음(" + e.message + ")"; }
+  }
+  T.photo = performance.now();
+  const st = document.getElementById("stage"); st.innerHTML = cardHtml(V, photos);
+  await Promise.all([...st.querySelectorAll("img")].map(i => i.decode().catch(()=>{})));
+  const inn = st.querySelector("#in"); let z = 1; while(inn.scrollHeight > inn.clientHeight + 1 && z > 0.55){ z -= 0.03; inn.style.zoom = z; }
+  const xml = new XMLSerializer().serializeToString(st.querySelector("#card"));
+  const S = 1.5, W = 794, H = 1123;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W*S}" height="${H*S}" viewBox="0 0 ${W} ${H}"><foreignObject width="${W}" height="${H}">${xml}</foreignObject></svg>`;
+  const img = new Image(); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); await img.decode();
+  const cv = document.createElement("canvas"); cv.width = W*S; cv.height = H*S; const cx = cv.getContext("2d");
+  cx.fillStyle = "#fff"; cx.fillRect(0,0,cv.width,cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height);
+  BLOB = await new Promise(r => cv.toBlob(r, "image/png")); T.end = performance.now();
+  const u = URL.createObjectURL(BLOB); document.getElementById("out").src = u;
+  const dl = document.getElementById("dl"); dl.href = u; dl.style.display = "inline-block";
+  document.getElementById("cp").disabled = false; document.getElementById("sh").disabled = false;
+  const s = x => ((x)/1000).toFixed(2);
+  msg.textContent = (why ? why + " · " : "") + `완성: 총 ${s(T.end-T.t0)}초 (사진 ${photos.length}장 받기 ${s(T.photo-T.t0)}초 · 그림 만들기 ${s(T.end-T.photo)}초)`;
+  window.__T = {total:s(T.end-T.t0), photo:s(T.photo-T.t0), draw:s(T.end-T.photo), n:photos.length, kb:Math.round(BLOB.size/1024)};
+}
+document.getElementById("go").onclick = make;
+document.getElementById("pick").onchange = async e => { PICKED = await Promise.all([...e.target.files].slice(0,3).map(f => new Promise(r => { const i = new Image(); i.onload = () => { const k = Math.min(1, 1200/Math.max(i.width,i.height)); const c = document.createElement("canvas"); c.width = i.width*k; c.height = i.height*k; c.getContext("2d").drawImage(i,0,0,c.width,c.height); r(c.toDataURL("image/jpeg",0.82)); }; i.src = URL.createObjectURL(f); }))); make(); };
+if(!Object.keys(V).length) document.getElementById("msg").textContent = "시트에서 '매물장 만들기'로 열어 주세요"; else make();
+document.getElementById("cp").onclick = async () => { try { await navigator.clipboard.write([new ClipboardItem({"image/png": BLOB})]); msg.textContent += " · 복사됨"; } catch(e){ msg.textContent += " · 복사 안 됨(" + e.name + ")"; } };
+document.getElementById("sh").onclick = async () => { const f = new File([BLOB], "매물장.png", {type:"image/png"});
+  if(navigator.canShare && navigator.canShare({files:[f]})) { try { await navigator.share({files:[f]}); } catch(e){} } else { document.getElementById("dl").click(); } };
+</script></body></html>
