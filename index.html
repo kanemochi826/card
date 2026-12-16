@@ -33,6 +33,10 @@ function officeHtml(k, narrow){ const o = OFFICES[k]; if(!o) return "";
   return `<div class="ob${narrow?' nar':''}"><div><div class=on>${esc(o.name)} <span>· 대표 ${esc(o.rep)}</span></div><div class=oa>${esc(o.addr)} · 등록번호 ${esc(o.reg)}</div></div><div class=ot>${esc(o.tel)}</div></div>`; }
 function parseParts(s){ const out=[]; for(const seg of String(s||"").split(/[\n,/;·]+/)){ const m=seg.match(/^\s*(\D.*?)\s*(\d[\d.,]*)\s*(평|㎡)?\s*$/);
   if(m){ const n=parseFloat(m[2].replace(/,/g,"")); if(isNaN(n)) continue; out.push([m[1].trim(), Math.round(n).toLocaleString("en-US")+(m[3]||"평")]); } } return out.slice(0,12); }
+function groupParts(s){ const raw=[]; for(const seg of String(s||"").split(/[\n,/;·]+/)){ const m=seg.match(/^\s*(\D.*?)\s*(\d[\d.,]*)\s*(평|㎡)?\s*$/); if(m){ const n=parseFloat(m[2].replace(/,/g,"")); if(!isNaN(n)) raw.push([m[1].trim(), n, m[3]||"평"]); } }
+  const items = raw.slice(0,12); if(items.length < 7) return null;   // 동 칩 7개 이상일 때만 용도별 합계(6개까지는 동마다 칩)
+  const g = new Map(); for(const [nm,n,u] of items){ const key = nm.split(/\s+/).pop(); const e = g.get(key) || {c:0,sum:0,u}; e.c++; e.sum += n; g.set(key,e); }
+  return [...g.entries()].map(([k,e]) => [k+" "+e.c+"동", "총 "+Math.round(e.sum).toLocaleString("en-US")+e.u]); }
 function fmtRow(k,x){ const s=String(x??"").trim(); if(["","None","null"].includes(s)) return "-";
   if(k==="입주" && ["즉시","즉시입주","즉시 입주"].includes(s)) return "즉시 입주";
   if(k==="전기"){ if(/^[\d.]+$/.test(s)) return s+"kW"; return s.replace(/kw/gi,"kW"); } if(k==="층고" && /^[\d.]+$/.test(s)) return "약 "+s+"m";
@@ -53,7 +57,8 @@ function cardHtml(v, photos, sat, satLeft){
   let kn=String(v.kwNote??"").trim(); if(["None","null"].includes(kn)) kn=""; kn=kn.replace(/^[() ]+|[() ]+$/g,"");
   const rr=rows.map(([k,x])=>`<div class=r><span>${k}</span><b>${E(fmtRow(k,x))}${k==="전기"&&kn&&!land?`<small class=kn>(${esc(kn.replace(/kw/gi,"kW"))})</small>`:""}</b></div>`).join("");
   const ff=feats.map((f,i)=>`<li><i>${i+1}</i>${E(f)}</li>`).join("");
-  const pts=land?"":parseParts(v.parts).map(([n,a],i)=>`<div class=pt><small>${CIRC[i]} ${E(n)}</small><b>${E(a)}</b></div>`).join("");
+  const gp=land?null:groupParts(v.parts);
+  const pts=land?"":(gp||parseParts(v.parts)).map(([n,a],i)=>`<div class=pt><small>${CIRC[i]} ${E(n)}</small><b>${E(a)}</b></div>`).join("");
   const jib=String(v.jibun||"").replace(/\s*\(.*/,""), sp=jib.split(/\s+/).filter(Boolean), ri=sp[0]||"", jn=sp.slice(1).join(" ");
   const full=`${ri} ${jn}`.trim(), sgg=String(v.sgg||"").trim(), emd=v.emd||"";
   const CB=["청주시","충주시","제천시","보은군","옥천군","영동군","증평군","진천군","괴산군","음성군","단양군"];
