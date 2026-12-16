@@ -81,7 +81,6 @@ ${topImg}
 <div class=box><div class=grid><div>
 <div class=r><span>소재지</span><b>${E(T3)}</b></div>
 ${land?"":`<div class=r style="display:block"><div style="display:flex;justify-content:space-between;align-items:center"><span>건물면적</span><b class=big>총 ${num(v.bldg)}</b></div>${pts?`<div class=pts>${pts}</div>`:""}</div>`}
-${land||!(v.bw_m&&v.bh_m)?"":`<div class=r><span>건물 크기</span><b>약 ${E(v.bw_m)}m × ${E(v.bh_m)}m</b></div>`}
 <div class=r><span>토지면적</span><b ${land?"class=big":""}>${num(v.land)}</b></div></div><div>${rr}</div></div></div>
 ${bottom}
 </div></div>`;
