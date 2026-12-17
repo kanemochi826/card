@@ -15,6 +15,7 @@ body{font-family:'CardKR','Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo
 const Q = new URLSearchParams(location.hash.length > 1 ? location.hash.slice(1) : location.search);   // #v=... 는 github 서버로 안 감(접속 기록에 안 남음)
 let V = {}; try { V = JSON.parse(Q.get("v") || "{}"); } catch(e) {}
 const NOPHOTO = Q.has("nophoto");
+addEventListener("hashchange", () => location.reload());
 if(Q.has("embed")){ const st = document.createElement("style"); st.textContent = "#go,#bar label{display:none !important}"; document.head.appendChild(st); }
 let PICKED = [];
 const OFFICES = {
