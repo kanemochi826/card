@@ -1,7 +1,7 @@
 <!doctype html><html lang=ko><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>매물장 만들기</title>
 <style>
-body{font-family:'Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;margin:0;padding:12px;background:#f4f5f7}
+body{font-family:'CardKR','Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;margin:0;padding:12px;background:#f4f5f7}
 #bar button,#bar a{font-size:17px;padding:10px 14px;margin:4px 4px 4px 0;border-radius:8px;border:1px solid #3b6fe0;background:#fff;color:#2f62e0;text-decoration:none;display:inline-block}
 #msg{font-size:14px;color:#333;margin:6px 0} #out{width:100%;border:1px solid #ccc;background:#fff;display:block}
 #stage{position:fixed;left:-10000px;top:0}
@@ -56,7 +56,7 @@ function cardHtml(v, photos, sat, satLeft){
   const pr=prices.map(([k,p])=>`<div class=pr><small>${lab[k]||k}</small>${E(p)}</div>`).join("")||"<div class=pr>협의</div>";
   let kn=String(v.kwNote??"").trim(); if(["None","null"].includes(kn)) kn=""; kn=kn.replace(/^[() ]+|[() ]+$/g,"");
   const rr=rows.map(([k,x])=>`<div class=r><span>${k}</span><b>${E(fmtRow(k,x))}${k==="전기"&&kn&&!land?`<small class=kn>(${esc(kn.replace(/kw/gi,"kW"))})</small>`:""}</b></div>`).join("");
-  const ff=feats.map((f,i)=>`<li><i>${i+1}</i>${E(f)}</li>`).join("");
+  const ff=feats.map((f,i)=>`<li><i>${i+1}</i><span class=lt>${E(f)}</span></li>`).join("");
   const gp=land?null:groupParts(v.parts);
   const pts=land?"":(gp||parseParts(v.parts)).map(([n,a],i)=>`<div class=pt><small>${CIRC[i]} ${E(n)}</small><b>${E(a)}</b></div>`).join("");
   const jib=String(v.jibun||"").replace(/\s*\(.*/,""), sp=jib.split(/\s+/).filter(Boolean), ri=sp[0]||"", jn=sp.slice(1).join(" ");
@@ -69,7 +69,7 @@ function cardHtml(v, photos, sat, satLeft){
   const bottom=(sat&&ph)?`<div class=bot><div class=bl>${featHtml}${officeHtml(v.office,true)}</div><div class="box satr"><img src="${sat}"></div></div>`:featHtml+officeHtml(v.office);
   const topImg=ph?`<div class="box ph n${Math.min(photos.length+((ph.startsWith('<img class=sl'))?1:0),3)}">${ph}</div>`:(sat?`<div class="box satbox"><img src="${sat}"></div>`:"");
   return `<div id=card><style>
-*{box-sizing:border-box} #card{width:794px;height:1123px;background:#fff;padding:20px;overflow:hidden;font-family:'Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#111} #in{height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:12px} #in>*{flex-shrink:0}
+*{box-sizing:border-box} #card{width:794px;height:1123px;background:#fff;padding:20px;overflow:hidden;font-family:'CardKR','Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#111} #in{height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:12px} #in>*{flex-shrink:0}
 .box{border:2px solid #9aa1a9;border-radius:16px;padding:14px 18px} .top{display:flex;align-items:center;gap:14px}
 .tag{background:#1f8a3b;color:#fff;font-weight:800;border-radius:8px;padding:14px 18px;font-size:22px;white-space:nowrap;letter-spacing:2px} .tt{flex:1;min-width:0;word-break:keep-all} .tt b{font-size:21px;line-height:1.25;display:block} .tt div{font-size:13px;color:#666}
 .prs{display:flex;flex-direction:column;gap:6px} .pr{border:2.5px solid #3b6fe0;background:#fff;border-radius:14px;padding:6px 16px 6px;font-size:25px;font-weight:900;color:#2f62e0;text-align:right;white-space:nowrap;line-height:1.2} .pr small{display:block;font-size:12px;font-weight:600;color:#444}
@@ -82,7 +82,7 @@ function cardHtml(v, photos, sat, satLeft){
 .feat{display:flex;align-items:flex-start;gap:22px} .fl{color:#2f62e0;font-size:15px;padding-top:9px;min-width:46px} .feat ul{flex:1;min-width:0}
 .pts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:0 0 10px} .pt{border:1.5px solid #9aa1a9;border-radius:10px;padding:5px 10px;min-width:84px} .pt small{display:block;font-size:12px;color:#555} .pt b{font-size:15px}
 .ob{display:flex;justify-content:space-between;align-items:center;border:2px solid #9aa1a9;border-radius:16px;padding:11px 22px} .on{font-size:15px;font-weight:800} .on span{font-size:12px;font-weight:500;color:#666} .oa{font-size:12px;color:#666;margin-top:5px} .ot{font-size:22px;font-weight:900;color:#2f62e0} .big{color:#2f62e0;font-size:30px;font-weight:900} ul{list-style:none;margin:0;padding:0} li{padding:8px 0;border-bottom:1px solid #eee;font-size:18px}
-li i{display:inline-block;background:#2f62e0;color:#fff;border-radius:50%;width:22px;height:22px;text-align:center;font-style:normal;font-size:13px;margin-right:10px}
+li{display:flex;align-items:flex-start} .lt{flex:1;min-width:0;word-break:keep-all;overflow-wrap:break-word;line-height:1.35} li i{flex:none;margin-top:2px;display:flex;align-items:center;justify-content:center;line-height:1;background:#2f62e0;color:#fff;border-radius:50%;width:22px;height:22px;text-align:center;font-style:normal;font-size:13px;margin-right:10px}
 </style><div id=in>
 <div class="box top"><div class=tag>${tag}</div><div class=tt><b>${E(T1)} ${E(kind)}</b><div>${E(T2)}${String(v.locNote||"").trim() && !["None","null"].includes(String(v.locNote).trim()) ? " · " + esc(String(v.locNote).trim()) : ""}</div></div><div class=prs>${pr}</div></div>
 ${topImg}
@@ -100,6 +100,25 @@ async function fitSat(u, bw, bh){ const i = new Image(); i.src = u; await i.deco
   if(Math.min(bw/h, bh/w) <= Math.min(bw/w, bh/h) * 1.02) return u;
   const c = document.createElement("canvas"); c.width = h; c.height = w; const x = c.getContext("2d"); x.translate(h, 0); x.rotate(Math.PI/2); x.drawImage(i, 0, 0);
   return c.toDataURL("image/jpeg", 0.92); }
+// 웹 글꼴(Noto Sans KR 부분집합)을 직접 받아 문서와 그림(SVG) 양쪽에 넣음 → 폰 기본 글꼴로 그려지는 것 방지
+const FONTS = [[400,"400","NotoSansKR-400.woff2"],[500,"500 600","NotoSansKR-500.woff2"],[700,"700 800","NotoSansKR-700.woff2"],[900,"900","NotoSansKR-900.woff2"]];
+let FONTCSS = null;
+const b64 = buf => { let s = "", u = new Uint8Array(buf); for(let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+async function loadFonts(){
+  if(FONTCSS !== null) return FONTCSS;
+  let css = "";
+  for(const [w, range, file] of FONTS){
+    let ok = false;
+    for(let t = 0; t < 3 && !ok; t++){
+      try{ const r = await fetch("fonts/" + file); if(!r.ok) throw new Error(r.status); const buf = await r.arrayBuffer();
+        const ff = new FontFace("CardKR", buf, {weight: range}); await ff.load(); document.fonts.add(ff);
+        css += `@font-face{font-family:CardKR;font-weight:${range};src:url(data:font/woff2;base64,${b64(buf)}) format("woff2")}`; ok = true; }
+      catch(e){ await new Promise(r => setTimeout(r, 400 * (t + 1))); }
+    }
+    if(!ok) { FONTCSS = ""; return FONTCSS; }   // 못 받으면 시스템 글꼴로 그림(그래도 그려짐)
+  }
+  await document.fonts.ready; FONTCSS = css; return css;
+}
 let BLOB = null;
 async function make(){
   const T = {t0: performance.now()}; const msg = document.getElementById("msg"); msg.textContent = "만드는 중...";
@@ -115,6 +134,7 @@ async function make(){
   let sat = null;
   try { const fo2 = (String(V.photo||"").match(/folders\/([\w-]+)/) || [])[1]; if(fo2){ const sm = await (await fetch("sats.json?" + Date.now())).json(); if(sm[fo2]) sat = await photo(sm[fo2]); }
     if(sat) sat = await fitSat(sat, EXT ? (photos.length ? 255 : 710) : 440, EXT ? (photos.length ? 335 : 380) : 345); } catch(e){ sat = null; }
+  const fcss = await loadFonts();
   T.photo = performance.now();
   const satLeft = !EXT && !!sat && !PICKED.length;
   const st = document.getElementById("stage"); st.innerHTML = cardHtml(V, photos, sat, satLeft);
@@ -122,7 +142,7 @@ async function make(){
   const inn = st.querySelector("#in"); let z = 1; while(inn.scrollHeight > inn.clientHeight + 1 && z > 0.55){ z -= 0.03; inn.style.zoom = z; }
   const xml = new XMLSerializer().serializeToString(st.querySelector("#card"));
   const S = 1.5, W = 794, H = 1123;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W*S}" height="${H*S}" viewBox="0 0 ${W} ${H}"><foreignObject width="${W}" height="${H}">${xml}</foreignObject></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W*S}" height="${H*S}" viewBox="0 0 ${W} ${H}">${fcss ? `<defs><style type="text/css">${fcss}</style></defs>` : ""}<foreignObject width="${W}" height="${H}">${xml}</foreignObject></svg>`;
   const img = new Image(); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); await img.decode();
   const cv = document.createElement("canvas"); cv.width = W*S; cv.height = H*S; const cx = cv.getContext("2d");
   cx.fillStyle = "#fff"; cx.fillRect(0,0,cv.width,cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height);
