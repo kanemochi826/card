@@ -4,7 +4,7 @@
 body{font-family:'CardKR','Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;margin:0;padding:12px;background:#f4f5f7}
 #bar button,#bar a{font-size:17px;padding:10px 14px;margin:4px 4px 4px 0;border-radius:8px;border:1px solid #3b6fe0;background:#fff;color:#2f62e0;text-decoration:none;display:inline-block}
 #msg{font-size:14px;color:#333;margin:6px 0} #out{width:100%;border:1px solid #ccc;background:#fff;display:block}
-#stage{position:fixed;left:-10000px;top:0}
+#stage{position:fixed;left:-10000px;top:0} #msg,#bar label,#bar+div+div,body>div[style*='font-size:13px']{display:none !important}
 </style></head><body>
 <div id=bar><button id=go>매물장 만들기</button><label style="font-size:15px;margin-left:4px">사진 고르기 <input id=pick type=file accept="image/*" multiple style="width:180px"></label><button id=cp disabled>그림 복사</button><button id=sh disabled>저장·공유</button><a id=dl download="매물장.png" style="display:none">그림 저장</a></div>
 <div id=msg>만드는 중...</div><div style="font-size:13px;color:#666">폰: 그림을 꾹 눌러 "이미지 저장" 해도 됩니다</div>
@@ -42,13 +42,18 @@ function fmtRow(k,x){ const s=String(x??"").trim(); if(["","None","null"].includ
   if(k==="전기"){ if(/^[\d.]+$/.test(s)) return s+"kW"; return s.replace(/kw/gi,"kW"); } if(k==="층고" && /^[\d.]+$/.test(s)) return "약 "+s+"m";
   if(k==="호이스트" && !/^(있음|없음|-)/.test(s)) return "있음 · "+s;
   if(k==="준공"){ const m=s.match(/^(\d{4})(?:[-./년]|$)/); if(m) return m[1]+"년"; } return s; }
+function balancePh(root){ const ph = root.querySelector(".ph.n3, .ph.n2"); if(!ph) return; const r = ph.getBoundingClientRect(); const cs = getComputedStyle(ph);
+  const innerW = r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 3, innerH = r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 3;
+  if(innerH <= 0 || innerW <= 0) return; const gap = 8, rowH = (innerH - gap) / 2;
+  const cur = ph.querySelector("img:nth-child(2)")?.getBoundingClientRect(); if(!cur || cur.width / cur.height <= 2.3) return;   // 오른쪽 작은 칸이 너무 납작할 때만
+  const w = Math.round((innerW - gap) * rowH / (innerH + rowH)); ph.style.gridTemplateColumns = `1fr ${w}px`; }
 function cardHtml(v, photos, sat, satLeft){
   const mae=money(v.price), rent=money(v.rent), dep=money(v.dep);
   const prices=(mae?[["매매",mae]]:[]).concat(rent?[["월세",`${dep||"협의"} / 월 ${rent}`]]:[]);
   const land=String(v.cat||"").includes("토지"), kind=land?"토지":(v.cat||"공장");
   const num=x=>{const s=String(x??"").trim(); return ["","None","null"].includes(s)||isNaN(parseFloat(s))?"-":Math.round(parseFloat(s)).toLocaleString("en-US")+"평";};
   const rows=land?[["용도지역",v.zoneRaw],["지목",v.kind],["입주",v.moveIn]]:[["입주",v.moveIn],["전기",v.kwRaw],["층고",v.hRaw],["호이스트",v.hoist],["준공",v.built]];
-  const feats=String(v.desc||"").split(/[\n/]|▶|•/).map(x=>x.trim()).filter(Boolean).slice(0,3);
+  const feats=String(v.desc||"").split(/[\n/]|▶|•/).map(x=>x.trim()).filter(Boolean).slice(0,4);
   if(satLeft && sat){ photos=photos.slice(0,2); }
   const ph=(satLeft&&sat?`<img class=sl src="${sat}">`:"")+photos.slice(0,3).map(u=>`<img src="${u}">`).join("");
   if(satLeft && sat) sat=null;
@@ -77,12 +82,20 @@ function cardHtml(v, photos, sat, satLeft){
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 30px} .grid>div{display:flex;flex-direction:column} .r{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;padding:14px 0;font-size:18px} .r span{border-left:4px solid #3b6fe0;padding-left:10px;color:#222;font-size:15px;font-weight:600;white-space:nowrap} .r b{text-align:right}
 .r b .kn{display:block;font-size:11px;font-weight:500;color:#666;line-height:1.1}
 .satbox{flex:0 1 400px !important;height:400px;min-height:120px;flex-shrink:1 !important;display:flex;align-items:center;justify-content:center;padding:10px} .satbox img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
-.bot{display:flex;gap:12px;align-items:stretch;height:360px;flex-shrink:0} .bl{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px} .bl .box{padding:12px 16px} .bl .feat{flex:1;align-items:stretch} .bl .feat ul{display:flex;flex-direction:column;justify-content:space-evenly} .bl li{font-size:18px;padding:8px 0} .bl .ob{margin-top:0;flex-shrink:0} .satr{width:37%;flex-shrink:0;padding:8px;display:flex;align-items:center;justify-content:center} .satr img{width:100%;height:100%;object-fit:contain}
+.bot{display:flex;gap:12px;align-items:stretch;height:auto;min-height:330px;flex-shrink:0} .bl{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px} .bl .box{padding:12px 16px} .bl .feat{flex:1;align-items:stretch} .bl .feat ul{display:flex;flex-direction:column;justify-content:space-evenly} .bl li{font-size:18px;padding:8px 0} .bl .ob{margin-top:0;flex-shrink:0} .satr{width:37%;flex-shrink:0;padding:8px;display:flex;align-items:center;justify-content:center} .satr img{width:100%;height:100%;object-fit:contain}
 .ob.nar{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:3px;padding:12px 16px} .nar .on{font-size:17px} .nar .or{font-size:13px;color:#666} .nar .oa{font-size:12px;color:#666;margin-top:0} .nar .ot{font-size:24px;margin-top:2px}
 .feat{display:flex;align-items:flex-start;gap:22px} .fl{color:#2f62e0;font-size:20px;font-weight:800;padding-top:6px;min-width:54px;white-space:nowrap} .nb{white-space:nowrap} .feat ul{flex:1;min-width:0}
 .pts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:0 0 10px} .pt{border:1.5px solid #9aa1a9;border-radius:10px;padding:5px 10px;min-width:84px} .pt small{display:block;font-size:12px;color:#555} .pt b{font-size:15px}
 .ob{display:flex;justify-content:space-between;align-items:center;border:2px solid #9aa1a9;border-radius:16px;padding:11px 22px} .on{font-size:15px;font-weight:800} .on span{font-size:12px;font-weight:500;color:#666} .oa{font-size:12px;color:#666;margin-top:5px} .ot{font-size:22px;font-weight:900;color:#2f62e0} .big{color:#2f62e0;font-size:30px;font-weight:900} ul{list-style:none;margin:0;padding:0} li{padding:8px 0;border-bottom:1px solid #eee;font-size:18px}
 li{display:flex;align-items:flex-start} .lt{flex:1;min-width:0;word-break:keep-all;overflow-wrap:break-word;line-height:1.35} li i{flex:none;margin-top:2px;display:flex;align-items:center;justify-content:center;line-height:1;background:#2f62e0;color:#fff;border-radius:50%;width:22px;height:22px;text-align:center;font-style:normal;font-size:13px;margin-right:10px}
+
+/* ---- 시험판 개선 ---- */
+.bl .feat{padding:10px 16px} .bl .feat ul{justify-content:center} .bl li{padding:5px 0}
+.r span{font-size:17px}
+.tt div{font-size:16px}
+.ob.nar{gap:1px;padding:10px 16px} .nar>div{line-height:1.25} .nar .or{font-size:15px} .nar .oa{font-size:14px} .oa{font-size:14px}
+.prs{border:2.5px solid #3b6fe0;border-radius:14px;padding:4px 14px;gap:0;background:#fff} .pr{border:0;border-radius:0;padding:5px 0} .pr+.pr{border-top:1.5px solid #cfd9f5}
+.satr{padding:0;overflow:hidden} .satr img{object-fit:cover;border-radius:14px}
 </style><div id=in>
 <div class="box top"><div class=tag>${tag}</div><div class=tt><b>${E(T1)} ${E(kind)}</b><div>${E(T2)}${String(v.locNote||"").trim() && !["None","null"].includes(String(v.locNote).trim()) ? " · " + esc(String(v.locNote).trim()) : ""}</div></div><div class=prs>${pr}</div></div>
 ${topImg}
@@ -138,13 +151,13 @@ async function make(){
   }
   let sat = null;
   try { const fo2 = (String(V.photo||"").match(/folders\/([\w-]+)/) || [])[1]; if(fo2){ const sm = await (await fetch("sats.json?" + Date.now())).json(); if(sm[fo2]) sat = await photo(sm[fo2]); }
-    if(sat) sat = await fitSat(sat, EXT ? (photos.length ? 255 : 710) : 440, EXT ? (photos.length ? 335 : 380) : 345); } catch(e){ sat = null; }
+    if(sat) sat = await fitSat(sat, EXT ? (photos.length ? 255 : 710) : 440, EXT ? (photos.length ? 305 : 380) : 345); } catch(e){ sat = null; }
   const fcss = await loadFonts();
   T.photo = performance.now();
   const satLeft = !EXT && !!sat && !PICKED.length;
   const st = document.getElementById("stage"); st.innerHTML = cardHtml(V, photos, sat, satLeft);
   await Promise.all([...st.querySelectorAll("img")].map(i => i.decode().catch(()=>{})));
-  fitFeat(st); const inn = st.querySelector("#in"); let z = 1; while(inn.scrollHeight > inn.clientHeight + 1 && z > 0.55){ z -= 0.03; inn.style.zoom = z; }
+  fitFeat(st); balancePh(st); const inn = st.querySelector("#in"); let z = 1; while(inn.scrollHeight > inn.clientHeight + 1 && z > 0.55){ z -= 0.03; inn.style.zoom = z; }
   const xml = new XMLSerializer().serializeToString(st.querySelector("#card"));
   const S = 1.5, W = 794, H = 1123;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W*S}" height="${H*S}" viewBox="0 0 ${W} ${H}">${fcss ? `<defs><style type="text/css">${fcss}</style></defs>` : ""}<foreignObject width="${W}" height="${H}">${xml}</foreignObject></svg>`;
