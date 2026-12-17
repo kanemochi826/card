@@ -15,6 +15,7 @@ body{font-family:'CardKR','Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo
 const Q = new URLSearchParams(location.hash.length > 1 ? location.hash.slice(1) : location.search);   // #v=... 는 github 서버로 안 감(접속 기록에 안 남음)
 let V = {}; try { V = JSON.parse(Q.get("v") || "{}"); } catch(e) {}
 const NOPHOTO = Q.has("nophoto");
+if(Q.has("embed")){ const st = document.createElement("style"); st.textContent = "#go,#bar label{display:none !important}"; document.head.appendChild(st); }
 let PICKED = [];
 const OFFICES = {
  apple:{name:"애플부동산공인중개사사무소",rep:"김태규",addr:"충북 진천군 덕산읍 덕금로 478",reg:"43750-2023-00013",tel:"010-8511-0065"},
@@ -28,7 +29,7 @@ const trim1 = n => n.toLocaleString("en-US",{maximumFractionDigits:1});
 function money(x){ x = parseFloat(String(x ?? "").replace(/,/g,"")); if(!(x>0)) return ""; if(x>1e7) x/=10000;
   const t=Math.round(x), e=Math.floor(t/10000), m=t%10000;
   return e&&m ? `${e}억 ${m.toLocaleString()}만원` : (e ? `${e}억원` : `${m.toLocaleString()}만원`); }
-function officeHtml(k, narrow){ const o = OFFICES[k]; if(!o) return "";
+function officeHtml(k, narrow){ const o0 = OFFICES[k]; if(!o0) return ""; const o = (V.tel && /^[\d-]{9,14}$/.test(V.tel)) ? Object.assign({}, o0, {tel: V.tel}) : o0;
   if(narrow) return `<div class="ob nar"><div class=on>${esc(o.name)}</div><div class=or>대표 ${esc(o.rep)}</div><div class=oa>${esc(o.addr)}</div><div class=oa>등록번호 ${esc(o.reg)}</div><div class=ot>${esc(o.tel)}</div></div>`;
   return `<div class="ob${narrow?' nar':''}"><div><div class=on>${esc(o.name)} <span>· 대표 ${esc(o.rep)}</span></div><div class=oa>${esc(o.addr)} · 등록번호 ${esc(o.reg)}</div></div><div class=ot>${esc(o.tel)}</div></div>`; }
 function parseParts(s){ const out=[]; for(const seg of String(s||"").split(/[\n,/;·]+/)){ const m=seg.match(/^\s*(\D.*?)\s*(\d[\d.,]*)\s*(평|㎡)?\s*$/);
