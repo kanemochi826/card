@@ -54,13 +54,15 @@ function cardHtml(v, photos, sat, satLeft){
   const prices=(mae?[["매매",mae]]:[]).concat(rent?[["월세",`${dep||"협의"} / 월 ${rent}`]]:[]);
   const land=String(v.cat||"").includes("토지"), kind=land?"토지":(v.cat||"공장");
   const num=x=>{const s=String(x??"").trim(); return ["","None","null"].includes(s)||isNaN(parseFloat(s))?"-":Math.round(parseFloat(s)).toLocaleString("en-US")+"평";};
-  const rows=land?[["용도지역",v.zoneRaw],["지목",v.kind],["입주",v.moveIn]]:[["입주",v.moveIn],["전기",v.kwRaw],["층고",v.hRaw],["호이스트",v.hoist],["준공",v.built]];
+  const dealTxt=String(v.deal||"").trim()||(mae&&(rent||dep)?"매매 · 임대":(mae?"매매":((rent||dep)?"임대":"")));
+  const rows=land?[["지목",v.kind],["용도지역",v.zoneRaw],["중개대상물",String(v.obj||"").trim()||"토지"],["거래형태",dealTxt]]:[["입주",v.moveIn],["전기",v.kwRaw],["층고",v.hRaw],["호이스트",v.hoist],["준공",v.built]];
   const feats=String(v.desc||"").split(/[\n/]|▶|•/).map(x=>x.trim()).filter(Boolean).slice(0,4);
   if(satLeft && sat){ photos=photos.slice(0,2); }
   const ph=(satLeft&&sat?`<img class=sl src="${sat}">`:"")+photos.slice(0,3).map(u=>`<img src="${u}">`).join("");
   if(satLeft && sat) sat=null;
   const lab={"매매":"매매가","월세":"보증금 / 월세"};
-  const pr=prices.map(([k,p])=>`<div class=pr><small>${lab[k]||k}</small>${E(p)}</div>`).join("")||"<div class=pr>협의</div>";
+  const ppTxt=!land?"":(v.pp!==undefined&&v.pp!==null?String(v.pp).trim():((()=>{const P=parseFloat(String(v.price??"").replace(/,/g,"")),L=parseFloat(String(v.land??"").replace(/,/g,"")); if(!(P>0&&L>0))return ""; const q=P/L; return "평당 "+(q>=10?Math.round(q).toLocaleString("en-US"):q.toFixed(1))+"만원";})()));
+  const pr=prices.map(([k,p],i)=>`<div class=pr><small>${lab[k]||k}</small>${E(p)}${(i===0&&ppTxt)?`<small class=pp>(${esc(ppTxt.replace(/^\(|\)$/g,""))})</small>`:""}</div>`).join("")||"<div class=pr>협의</div>";
   let kn=String(v.kwNote??"").trim(); if(["None","null"].includes(kn)) kn=""; kn=kn.replace(/^[() ]+|[() ]+$/g,"");
   const rr=rows.map(([k,x])=>`<div class=r><span>${k}</span><b>${E(fmtRow(k,x))}${k==="전기"&&kn&&!land?`<small class=kn>(${esc(kn.replace(/kw/gi,"kW"))})</small>`:""}</b></div>`).join("");
   const ff=feats.map((f,i)=>`<li><i>${i+1}</i><span class=lt>${E(f).replace(/\([^()]*\)/g, m => `<span class=nb>${m}</span>`)}</span></li>`).join("");
@@ -98,13 +100,14 @@ li{display:flex;align-items:flex-start} .lt{flex:1;min-width:0;word-break:keep-a
 .ob.nar{gap:1px;padding:10px 16px} .nar>div{line-height:1.25} .nar .or{font-size:15px} .nar .oa{font-size:14px} .oa{font-size:14px}
 .prs{border:2.5px solid #3b6fe0;border-radius:14px;padding:4px 14px;gap:0;background:#fff} .pr{border:0;border-radius:0;padding:5px 0} .pr+.pr{border-top:1.5px solid #cfd9f5}
 .satr{padding:0;overflow:hidden} .satr img{object-fit:cover;border-radius:14px}
+.pr small.pp{display:block;font-size:13px;font-weight:600;color:#444;margin-top:1px} .m2{font-size:14px;font-weight:500;color:#555;margin-left:5px} .r b.sm{font-size:15px;font-weight:600;line-height:1.3;max-width:68%}
 </style><div id=in class="${(!topImg&&!sat)?'np':''}">
 <div class="box top"><div class=tag>${tag}</div><div class=tt><b>${E(T1)} ${E(kind)}</b><div>${E(T2)}${String(v.locNote||"").trim() && !["None","null"].includes(String(v.locNote).trim()) ? " · " + esc(String(v.locNote).trim()) : ""}</div></div><div class=prs>${pr}</div></div>
 ${topImg}
 <div class=box><div class=grid><div>
 <div class=r><span>소재지</span><b>${E(T3)}</b></div>
 ${land?"":`<div class=r style="display:block"><div style="display:flex;justify-content:space-between;align-items:center"><span>건물면적</span><b class=big>총 ${num(v.bldg)}</b></div>${pts?`<div class=pts>${pts}</div>`:""}</div>`}
-<div class=r><span>토지면적</span><b ${land?"class=big":""}>${num(v.land)}</b></div></div><div>${rr}</div></div></div>
+<div class=r><span>토지면적</span><b ${land?"class=big":""}>${num(v.land)}${(land&&parseFloat(v.land)>0)?`<small class=m2>(${Math.round(parseFloat(v.land)*3.3058).toLocaleString("en-US")}㎡)</small>`:""}</b></div>${land?`<div class=r><span>주변현황</span><b${String(v.around||"").length>14?" class=sm":""}>${E(v.around)}</b></div>`:""}</div><div>${rr}</div></div></div>
 ${bottom}
 </div></div>`;
 }
