@@ -56,7 +56,7 @@ function cardHtml(v, photos, sat, satLeft){
   const pr=prices.map(([k,p])=>`<div class=pr><small>${lab[k]||k}</small>${E(p)}</div>`).join("")||"<div class=pr>협의</div>";
   let kn=String(v.kwNote??"").trim(); if(["None","null"].includes(kn)) kn=""; kn=kn.replace(/^[() ]+|[() ]+$/g,"");
   const rr=rows.map(([k,x])=>`<div class=r><span>${k}</span><b>${E(fmtRow(k,x))}${k==="전기"&&kn&&!land?`<small class=kn>(${esc(kn.replace(/kw/gi,"kW"))})</small>`:""}</b></div>`).join("");
-  const ff=feats.map((f,i)=>`<li><i>${i+1}</i><span class=lt>${E(f)}</span></li>`).join("");
+  const ff=feats.map((f,i)=>`<li><i>${i+1}</i><span class=lt>${E(f).replace(/\([^()]*\)/g, m => `<span class=nb>${m}</span>`)}</span></li>`).join("");
   const gp=land?null:groupParts(v.parts);
   const pts=land?"":(gp||parseParts(v.parts)).map(([n,a],i)=>`<div class=pt><small>${CIRC[i]} ${E(n)}</small><b>${E(a)}</b></div>`).join("");
   const jib=String(v.jibun||"").replace(/\s*\(.*/,""), sp=jib.split(/\s+/).filter(Boolean), ri=sp[0]||"", jn=sp.slice(1).join(" ");
@@ -79,7 +79,7 @@ function cardHtml(v, photos, sat, satLeft){
 .satbox{flex:0 1 400px !important;height:400px;min-height:120px;flex-shrink:1 !important;display:flex;align-items:center;justify-content:center;padding:10px} .satbox img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
 .bot{display:flex;gap:12px;align-items:stretch;height:360px;flex-shrink:0} .bl{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px} .bl .box{padding:12px 16px} .bl .feat{flex:1;align-items:stretch} .bl .feat ul{display:flex;flex-direction:column;justify-content:space-evenly} .bl li{font-size:18px;padding:8px 0} .bl .ob{margin-top:0;flex-shrink:0} .satr{width:37%;flex-shrink:0;padding:8px;display:flex;align-items:center;justify-content:center} .satr img{width:100%;height:100%;object-fit:contain}
 .ob.nar{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:3px;padding:12px 16px} .nar .on{font-size:17px} .nar .or{font-size:13px;color:#666} .nar .oa{font-size:12px;color:#666;margin-top:0} .nar .ot{font-size:24px;margin-top:2px}
-.feat{display:flex;align-items:flex-start;gap:22px} .fl{color:#2f62e0;font-size:15px;padding-top:9px;min-width:46px} .feat ul{flex:1;min-width:0}
+.feat{display:flex;align-items:flex-start;gap:22px} .fl{color:#2f62e0;font-size:20px;font-weight:800;padding-top:6px;min-width:54px;white-space:nowrap} .nb{white-space:nowrap} .feat ul{flex:1;min-width:0}
 .pts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:0 0 10px} .pt{border:1.5px solid #9aa1a9;border-radius:10px;padding:5px 10px;min-width:84px} .pt small{display:block;font-size:12px;color:#555} .pt b{font-size:15px}
 .ob{display:flex;justify-content:space-between;align-items:center;border:2px solid #9aa1a9;border-radius:16px;padding:11px 22px} .on{font-size:15px;font-weight:800} .on span{font-size:12px;font-weight:500;color:#666} .oa{font-size:12px;color:#666;margin-top:5px} .ot{font-size:22px;font-weight:900;color:#2f62e0} .big{color:#2f62e0;font-size:30px;font-weight:900} ul{list-style:none;margin:0;padding:0} li{padding:8px 0;border-bottom:1px solid #eee;font-size:18px}
 li{display:flex;align-items:flex-start} .lt{flex:1;min-width:0;word-break:keep-all;overflow-wrap:break-word;line-height:1.35} li i{flex:none;margin-top:2px;display:flex;align-items:center;justify-content:center;line-height:1;background:#2f62e0;color:#fff;border-radius:50%;width:22px;height:22px;text-align:center;font-style:normal;font-size:13px;margin-right:10px}
@@ -119,6 +119,11 @@ async function loadFonts(){
   }
   await document.fonts.ready; FONTCSS = css; return css;
 }
+// 특징 한 줄이 글자 몇 자 때문에 두 줄로 넘어가면 글자를 조금(최대 12%)만 줄여 한 줄로 맞춤 (글 내용은 그대로)
+function fitFeat(root){ root.querySelectorAll(".lt").forEach(el => { const fs = parseFloat(getComputedStyle(el).fontSize), lh = fs * 1.35;
+  if(el.getBoundingClientRect().height < lh * 1.5) return; let k = 1;
+  while(k > 0.88){ k -= 0.02; el.style.fontSize = (fs * k) + "px"; if(el.getBoundingClientRect().height < lh * k * 1.5) return; }
+  el.style.fontSize = ""; }); }
 let BLOB = null;
 async function make(){
   const T = {t0: performance.now()}; const msg = document.getElementById("msg"); msg.textContent = "만드는 중...";
@@ -139,7 +144,7 @@ async function make(){
   const satLeft = !EXT && !!sat && !PICKED.length;
   const st = document.getElementById("stage"); st.innerHTML = cardHtml(V, photos, sat, satLeft);
   await Promise.all([...st.querySelectorAll("img")].map(i => i.decode().catch(()=>{})));
-  const inn = st.querySelector("#in"); let z = 1; while(inn.scrollHeight > inn.clientHeight + 1 && z > 0.55){ z -= 0.03; inn.style.zoom = z; }
+  fitFeat(st); const inn = st.querySelector("#in"); let z = 1; while(inn.scrollHeight > inn.clientHeight + 1 && z > 0.55){ z -= 0.03; inn.style.zoom = z; }
   const xml = new XMLSerializer().serializeToString(st.querySelector("#card"));
   const S = 1.5, W = 794, H = 1123;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W*S}" height="${H*S}" viewBox="0 0 ${W} ${H}">${fcss ? `<defs><style type="text/css">${fcss}</style></defs>` : ""}<foreignObject width="${W}" height="${H}">${xml}</foreignObject></svg>`;
