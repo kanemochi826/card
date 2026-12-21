@@ -23,7 +23,7 @@ const OFFICES = {
  jiin:{name:"지인공인중개사사무소",rep:"우선미",addr:"충청북도 음성군 맹동면 두성리 1387 1층",reg:"43770-2021-00012",tel:"010-5486-4973"},
  dawon:{name:"다원부동산공인중개사사무소",rep:"김영숙",addr:"충북 진천군 덕산읍 덕금로 526 202호",reg:"43750-2022-00005",tel:"010-2949-1700"},
  daewon:{name:"대원부동산공인중개사사무소",rep:"김필구",addr:"충북 진천군 덕산읍 산수산단로 94-1",reg:"43750-2024-00010",tel:"010-3437-6652"}};
-const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const esc = s => String(s ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const E = s => esc((s === undefined || s === null || s === "") ? "-" : s);
 const CIRC = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫";
 const trim1 = n => n.toLocaleString("en-US",{maximumFractionDigits:1});
