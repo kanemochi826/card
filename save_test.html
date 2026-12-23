@@ -1,0 +1,24 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>저장 시험 카드</title>
+<style>body{font:19px sans-serif;padding:18px;line-height:1.5}input{font:20px sans-serif;width:100%;padding:10px;box-sizing:border-box}button{font:20px sans-serif;padding:12px 16px;margin:8px 6px 0 0}#r{margin-top:14px;font-size:22px}</style></head><body>
+<h3>시험 카드 (가짜 값)</h3>
+<div id=st></div>
+<div>특징 첫 줄:</div><input id=v>
+<button id=s>② 저장</button><button id=b>③ 원래대로</button><button id=k>열쇠 받기</button>
+<div id=r></div>
+<script>
+var H=new URLSearchParams(location.hash.slice(1)), tk=H.get('tk')||'', V={}; try{V=JSON.parse(H.get('v')||'{}')}catch(e){}
+var st=document.getElementById('st'), r=document.getElementById('r'), inp=document.getElementById('v');
+var ok=!!window.opener&&!!tk; st.innerHTML=ok?'<b style="color:#080">시트 창과 연결됨</b>':'<b style="color:#c00">✘ 시트 창과 연결 안 됨 (이 화면 캡처해 주세요)</b>';
+var orig=V.desc||'', expect=orig; inp.value=orig;
+function send(m){ return new Promise(function(res){ var to=setTimeout(function(){res({ok:false,error:'답 없음(5초)'})},5000);
+  addEventListener('message',function h(e){ if(e.data&&e.data.reqId===m.reqId){ clearTimeout(to); removeEventListener('message',h); res(e.data);} }); window.opener.postMessage(m,'*'); }); }
+function rid(){ return 'r'+Date.now()+Math.random().toString(36).slice(2,7); }
+async function save(val){ if(!ok){ r.textContent='연결 없음'; return; } r.textContent='저장 중…';
+  var a=await send({type:'cardEdit',tk:tk,reqId:rid(),id:V.id||'test1',key:'desc',expect:expect,value:val});
+  if(a.ok){ expect=val; inp.value=val; r.innerHTML='<b style="color:#080">✔ 저장됨</b> — 시험 화면으로 돌아가 값과 기록을 보세요'; }
+  else if(a.conflict){ r.innerHTML='<b style="color:#c60">△ 시트가 바뀌었어요</b> (지금 값: '+String(a.cur).replace(/</g,'&lt;')+')'; expect=a.cur; }
+  else r.innerHTML='<b style="color:#c00">✘ '+(a.error||'실패')+'</b>'; }
+document.getElementById('s').onclick=function(){ save(inp.value); };
+document.getElementById('b').onclick=function(){ save(orig); };
+document.getElementById('k').onclick=async function(){ if(!ok) return; var a=await send({type:'needPhotoKey',tk:tk,reqId:rid()}); r.innerHTML=a.ok&&a.key?'<b style="color:#080">✔ 열쇠 받음</b> (길이 '+a.key.length+', 값은 안 보여 줌)':'<b style="color:#c00">✘ 열쇠 못 받음</b> '+(a.error||''); };
+</script></body></html>
