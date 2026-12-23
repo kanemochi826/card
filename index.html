@@ -143,6 +143,20 @@ function fitFeat(root){ root.querySelectorAll(".lt").forEach(el => { const fs = 
   while(k > 0.88){ k -= 0.02; el.style.fontSize = (fs * k) + "px"; if(el.getBoundingClientRect().height < lh * k * 1.5) return; }
   el.style.fontSize = ""; }); }
 let BLOB = null;
+// 가로세로 선택: 가로세로가 그려진 위성도가 있는 매물(sats_noline.json)만. 네=있는 위성도, 아니오=선 없는 위성도. 선택은 기억(CHOICE_API 있으면 서버, 없으면 이 브라우저)
+let NLID = null, SATMODE = "with", SATKEY = null;
+const CHOICE_API = "";
+async function getChoice(k){ try { if(CHOICE_API){ const r = await (await fetch(CHOICE_API + "?k=" + encodeURIComponent(k))).json(); if(r && r.v) return r.v; } } catch(e){}
+  try { return localStorage.getItem("gs_" + k) || ""; } catch(e){ return ""; } }
+async function setChoice(k, v){ try { localStorage.setItem("gs_" + k, v); } catch(e){}
+  try { if(CHOICE_API) await fetch(CHOICE_API + "?k=" + encodeURIComponent(k) + "&v=" + v); } catch(e){} }
+function askSize(satUrl){ return new Promise(res => { const o = document.createElement("div");
+  o.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9;display:flex;align-items:center;justify-content:center;padding:12px";
+  o.innerHTML = `<div style="background:#fff;border-radius:12px;padding:14px;width:100%;max-width:460px;max-height:96vh;display:flex;flex-direction:column;align-items:center"><div style="font-size:20px;font-weight:700;margin-bottom:10px">가로세로가 적절한가요?</div><img src="${satUrl}" style="max-width:100%;max-height:58vh;object-fit:contain;border-radius:8px"><div style="display:flex;gap:10px;width:100%;margin-top:12px"><button id=gsY style="flex:1;font-size:20px;padding:14px;border-radius:10px;border:2px solid #2563eb;background:#2563eb;color:#fff">네</button><button id=gsN style="flex:1;font-size:20px;padding:14px;border-radius:10px;border:2px solid #2563eb;background:#fff;color:#2563eb">아니오</button></div></div>`;
+  document.body.appendChild(o); document.getElementById("gsY").onclick = () => { o.remove(); res("with"); }; document.getElementById("gsN").onclick = () => { o.remove(); res("without"); }; }); }
+function syncToggle(){ let b = document.getElementById("tg"); if(!b){ b = document.createElement("button"); b.id = "tg"; document.getElementById("bar").appendChild(b);
+  b.onclick = async () => { const nv = SATMODE === "without" ? "with" : "without"; await setChoice(SATKEY, nv); make(); }; }
+  b.style.display = NLID ? "inline-block" : "none"; b.textContent = SATMODE === "without" ? "가로세로 넣기" : "가로세로 빼기"; }
 async function make(){
   const T = {t0: performance.now()}; const msg = document.getElementById("msg"); msg.textContent = "만드는 중...";
   let photos = [], why = "", EXT = true;
@@ -154,8 +168,11 @@ async function make(){
     if(!ids.length) why = fo ? "이 매물 사진 폴더가 아직 공개 안 됨 → '사진 고르기'로 폰 앨범에서 고를 수 있어요" : "시트에 사진 폴더 링크 없음 → '사진 고르기'로 폰 앨범에서 고를 수 있어요";
     try { photos = await Promise.all(ids.slice(0,3).map(photo)); } catch(e){ photos = []; why = "사진 못 받음(" + e.message + ")"; }
   }
-  let sat = null;
-  try { const fo2 = (String(V.photo||"").match(/folders\/([\w-]+)/) || [])[1]; if(fo2){ const sm = await (await fetch("sats.json?" + Date.now())).json(); if(sm[fo2]) sat = await photo(sm[fo2]); }
+  let sat = null; NLID = null; SATMODE = "with";
+  try { const fo2 = (String(V.photo||"").match(/folders\/([\w-]+)/) || [])[1]; if(fo2){ const sm = await (await fetch("sats.json?" + Date.now())).json(); if(sm[fo2]) sat = await photo(sm[fo2]);
+      SATKEY = fo2; try { const nm = await (await fetch("sats_noline.json?" + Date.now())).json(); NLID = nm[fo2] || null; } catch(e){}
+      if(sat && NLID){ let ch = await getChoice(fo2); if(!ch){ ch = await askSize(sat); await setChoice(fo2, ch); }
+        SATMODE = ch; if(ch === "without"){ try { sat = await photo(NLID); } catch(e){ SATMODE = "with"; } } } }
     if(sat) sat = await fitSat(sat, EXT ? (photos.length ? 255 : 710) : 440, EXT ? (photos.length ? 305 : 380) : 345); } catch(e){ sat = null; }
   const fcss = await loadFonts();
   T.photo = performance.now();
@@ -172,7 +189,7 @@ async function make(){
   BLOB = await new Promise(r => cv.toBlob(r, "image/png")); T.end = performance.now();
   const u = URL.createObjectURL(BLOB); document.getElementById("out").src = u;
   const dl = document.getElementById("dl"); dl.href = u; dl.style.display = "inline-block";
-  document.getElementById("cp").disabled = false; document.getElementById("sh").disabled = false;
+  document.getElementById("cp").disabled = false; document.getElementById("sh").disabled = false; syncToggle();
   const s = x => ((x)/1000).toFixed(2);
   msg.textContent = (why ? why + " · " : "") + `완성: 총 ${s(T.end-T.t0)}초 (사진 ${photos.length}장 받기 ${s(T.photo-T.t0)}초 · 그림 만들기 ${s(T.end-T.photo)}초)`;
   window.__T = {total:s(T.end-T.t0), photo:s(T.photo-T.t0), draw:s(T.end-T.photo), n:photos.length, kb:Math.round(BLOB.size/1024)};
