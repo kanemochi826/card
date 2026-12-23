@@ -1,0 +1,11 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>연결 시험</title>
+<style>body{font:20px sans-serif;padding:24px;line-height:1.6}b{font-size:28px}</style></head><body>
+<div id=o>확인 중…</div>
+<script>
+var o=document.getElementById('o'), ok=!!window.opener;
+if(!ok){ o.innerHTML='<b style="color:#c00">✘ 연결 없음</b><br>시트 창과 이어지지 않았어요.<br>이 화면을 캡처해 주세요.'; }
+else { o.innerHTML='<b>…시트 창에 신호 보내는 중</b>';
+  addEventListener('message',function(e){ if(e.data&&e.data.type==='openerTestAck'){ o.innerHTML='<b style="color:#080">✔ 연결 됨</b><br>시트 창이 신호를 받았어요.<br>이 창을 닫고 시험 화면으로 돌아가세요.'; }});
+  var n=0,t=setInterval(function(){ n++; try{ window.opener.postMessage({type:'openerTest',ua:navigator.userAgent.slice(0,80)},'*'); }catch(e){} if(n>10){ clearInterval(t); if(o.innerText.indexOf('✔')<0) o.innerHTML='<b style="color:#c60">△ 연결은 있는데 답이 없음</b><br>이 화면을 캡처해 주세요.'; } },500);
+}
+</script></body></html>
